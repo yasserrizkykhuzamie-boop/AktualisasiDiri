@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AD WARNING UTC - Mix Rounding Version</title>
+    <style>
+        :root {
+            --primary: #0284c7;
+            --bg: #f1f5f9;
+            --accent: #7c3aed;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            margin: 0; padding: 10px;
+            height: 100vh;
+            display: flex; justify-content: center;
+            overflow: hidden; 
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 1300px;
+            height: 98vh;
+        }
+
+        .scroll-area { overflow-y: auto; padding-right: 8px; }
+        .scroll-area::-webkit-scrollbar { width: 4px; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .card {
+            background: white; padding: 15px; border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 12px;
+        }
+
+        h3 { margin: 0 0 12px 0; font-size: 0.85rem; color: var(--primary); border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; text-transform: uppercase; }
+
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-size: 0.7rem; font-weight: 700; margin-bottom: 3px; color: #64748b; }
+
+        input, select {
+            width: 100%; padding: 8px; border: 1px solid #e2e8f0;
+            border-radius: 6px; font-size: 0.85rem; box-sizing: border-box;
+            background-color: #fff;
+        }
+
+        .header-row { display: flex; gap: 10px; align-items: flex-end; }
+        .header-row > div { flex: 1; }
+        .header-row > .small-input { flex: 0.5; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+        .extra-box { background: #f8fafc; padding: 10px; border-radius: 6px; margin-top: 5px; border: 1px dashed #cbd5e1; }
+
+        .btn-main {
+            width: 100%; padding: 12px; background: var(--success);
+            color: white; border: none; border-radius: 8px;
+            font-weight: bold; font-size: 0.9rem; cursor: pointer;
+            margin-top: 5px;
+        }
+
+        .result-panel { display: flex; flex-direction: column; gap: 12px; }
+
+        .output-box {
+            background: white; border-radius: 10px; padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            flex: 1; display: flex; flex-direction: column; min-height: 0;
+        }
+
+        .sandi-text { 
+            font-family: 'Monaco', 'Consolas', monospace; font-weight: bold; 
+            color: var(--primary); font-size: 0.95rem; word-break: break-all;
+            background: #f8fafc; padding: 10px; border-radius: 6px;
+            flex-grow: 1; margin-top: 5px; border: 1px solid #edf2f7; white-space: pre-wrap;
+        }
+
+        .narasi-text { 
+            font-size: 0.95rem; line-height: 1.4; color: #334155; 
+            border-left: 4px solid var(--accent); padding: 10px; 
+            background: #fdfaff; flex-grow: 1; margin-top: 5px;
+        }
+
+        .copy-tag { font-size: 0.7rem; color: var(--primary); cursor: pointer; text-decoration: underline; margin-top: 5px; font-weight: bold; }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 900px) {
+            body { overflow-y: auto; height: auto; }
+            .main-layout { grid-template-columns: 1fr; height: auto; }
+            .scroll-area { overflow: visible; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-layout">
+    <div class="scroll-area">
+        <div class="card">
+            <h3>Identitas & Heading</h3>
+            <div class="grid">
+                <div>
+                    <label>WMO Heading</label>
+                    <input type="text" id="wmoHeader" placeholder="Cth: WOID43" style="text-transform:uppercase">
+                </div>
+                <div>
+                    <label>Kode Stasiun (CCCC)</label>
+                    <input type="text" id="stnCode" placeholder="Cth: WAWP" maxlength="4" style="text-transform:uppercase">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Urutan & Waktu Validitas (UTC)</h3>
+            <div class="header-row">
+                <div class="small-input">
+                    <label>No. Urutan</label>
+                    <input type="number" id="urutan" placeholder="Cth: 1">
+                </div>
+                <div>
+                    <label>Mulai</label>
+                    <input type="time" id="startTime" onchange="autoRoundStart()">
+                </div>
+                <div>
+                    <label>Akhir</label>
+                    <input type="time" id="endTime">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>2. Fenomena Cuaca</h3>
+            <div class="form-group">
+                <label>Fenomena Utama</label>
+                <select id="feno1" onchange="togglePhenom('1')">
+                    <option value="TS">TS (Badai Guntur)</option>
+                    <option value="MOD TSRA">MOD TSRA (Hujan Sedang Disertai Badai Guntur)</option>
+                    <option value="MOD RA">MOD RA (Hujan Sedang)</option>
+                    <option value="HVY TSRA">HVY TSRA (Hujan Lebat Disertai Badai Guntur)</option>
+                    <option value="HVY RA">HVY RA (Hujan Lebat)</option>
+                    <option value="TC">TC (Siklon Tropis)</option>
+                    <option value="SFC WIND">SFC WIND (Angin + Arah)</option>
+                    <option value="SFC WSPD">SFC WSPD (Angin Tanpa Arah)</option>
+                    <option value="SQ">SQ (Squall)</option>
+                    <option value="GR">GR (Hail)</option>
+                    <option value="FG">FG (Fog)</option>
+                    <option value="VA">VA (Abu Vulkanik)</option>
+                    <option value="Tsunami">Tsunami</option>
+                    <option value="TOX CHEM">TOX CHEM (Bahan Kimia)</option>
+                    <option value="FU">FU (Smoke)</option>
+                </select>
+            </div>
+            <div id="extra1" class="extra-box hidden">
+                <div id="tcBox1" class="hidden"><label>Nama Siklon</label><input type="text" id="tcName1" style="text-transform:uppercase"></div>
+                <div id="windBox1" class="hidden">
+                    <div class="grid-3">
+                        <div id="dirCol1"><label>Arah</label><input type="number" id="dir1"></div>
+                        <div><label>Spd</label><input type="number" id="spd1"></div>
+                        <div><label>Max</label><input type="number" id="max1"></div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="document.getElementById('boxFeno2').classList.toggle('hidden')" style="background:none; border:none; color:var(--accent); font-size:0.7rem; cursor:pointer; margin-top:8px; font-weight:bold">+ TAMBAH FENOMENA KE-2</button>
+            
+            <div id="boxFeno2" class="hidden" style="margin-top:8px; border-top: 1px dashed #ddd; padding-top:8px;">
+                <label>Fenomena Ke-2</label>
+                <select id="feno2" onchange="togglePhenom('2')">
+                    <option value="">-- Tidak Ada --</option>
+                    <option value="TS">TS (Badai Guntur)</option>
+                    <option value="MOD TSRA">MOD TSRA (Hujan Sedang Disertai Badai Guntur)</option>
+                    <option value="MOD RA">MOD RA (Hujan Sedang)</option>
+                    <option value="HVY TSRA">HVY TSRA (Hujan Lebat Disertai Badai Guntur)</option>
+                    <option value="HVY RA">HVY RA (Hujan Lebat)</option>
+                    <option value="TC">TC (Siklon Tropis)</option>
+                    <option value="SFC WIND">SFC WIND (Angin + Arah)</option>
+                    <option value="SFC WSPD">SFC WSPD (Angin Tanpa Arah)</option>
+                    <option value="SQ">SQ (Squall)</option>
+                    <option value="GR">GR (Hail)</option>
+                    <option value="FG">FG (Fog)</option>
+                    <option value="VA">VA (Abu Vulkanik)</option>
+                    <option value="FU">FU (Smoke)</option>
+                </select>
+                <div id="extra2" class="extra-box hidden">
+                    <div id="tcBox2" class="hidden"><label>Nama Siklon</label><input type="text" id="tcName2" style="text-transform:uppercase"></div>
+                    <div id="windBox2" class="hidden">
+                        <div class="grid-3">
+                            <div id="dirCol2"><label>Arah</label><input type="number" id="dir2"></div>
+                            <div><label>Spd</label><input type="number" id="spd2"></div>
+                            <div><label>Max</label><input type="number" id="max2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>3. Status & Intensitas</h3>
+            <div class="grid">
+                <div>
+                    <label>Status</label>
+                    <select id="status" onchange="toggleObsTime()">
+                        <option value="OBS">OBS (Observation)</option>
+                        <option value="FCST">FCST (Forecast)</option>
+                    </select>
+                </div>
+                <div><label>Intensitas</label><select id="intensity"><option value="INTSF">INTSF (Meningkat)</option><option value="WKN">WKN (Melemah)</option><option value="NC">NC (Tetap)</option></select></div>
+            </div>
+            <div id="obsTimeContainer" class="extra-box">
+                <label>Waktu Pengamatan (DOWN)</label>
+                <input type="time" id="obsTime">
+            </div>
+        </div>
+        <button class="btn-main" onclick="generateAll()">🚀 GENERATE SANDI & NARASI</button>
+    </div>
+
+    <div class="result-panel">
+        <div class="output-box">
+            <h3>Sandi Teknis</h3>
+            <div id="outSandi" class="sandi-text">...</div>
+            <span class="copy-tag" onclick="copyTxt('outSandi')">Salin Sandi</span>
+        </div>
+        
+        <div class="output-box">
+            <h3>Narasi Bahasa Indonesia</h3>
+            <div id="outNarasi" class="narasi-text">...</div>
+            <span class="copy-tag" onclick="copyTxt('outNarasi')">Salin Narasi</span>
+        </div>
+
+        <div class="output-box" style="flex: 0.4; background: #f8fafc; border: 1px dashed #cbd5e1;">
+            <h3>Sandi Pembatalan (CNL)</h3>
+            <div id="outCNL" class="sandi-text" style="color:#64748b; font-size:0.85rem; background: #fff;">...</div>
+            <span class="copy-tag" onclick="copyTxt('outCNL')">Salin CNL</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Fungsi pembulatan KE ATAS (untuk Waktu Mulai)
+    function roundUp10(timeStr) {
+        let [h, m] = timeStr.split(':').map(Number);
+        let mRound = Math.ceil(m / 10) * 10;
+        if (mRound === 60) { h = (h + 1) % 24; mRound = 0; }
+        return `${String(h).padStart(2, '0')}:${String(mRound).padStart(2, '0')}`;
+    }
+
+    // Fungsi pembulatan KE BAWAH (untuk Waktu Pengamatan)
+    function roundDown10(timeStr) {
+        let [h, m] = timeStr.split(':').map(Number);
+        let mRound = Math.floor(m / 10) * 10;
+        return `${String(h).padStart(2, '0')}:${String(mRound).padStart(2, '0')}`;
+    }
+
+    window.onload = () => {
+        const now = new Date();
+        const hUTC = now.getUTCHours();
+        const mUTC = now.getUTCMinutes();
+        const timeNow = `${hUTC}:${mUTC}`;
+        
+        // Inisialisasi: Mulai dibulatkan UP, Pengamatan dibulatkan DOWN
+        const startUp = roundUp10(timeNow);
+        const obsDown = roundDown10(timeNow);
+        
+        const [hS, mS] = startUp.split(':').map(Number);
+        const endStr = `${String((hS + 1) % 24).padStart(2, '0')}:${String(mS).padStart(2, '0')}`;
+
+        document.getElementById('startTime').value = startUp;
+        document.getElementById('endTime').value = endStr;
+        document.getElementById('obsTime').value = obsDown;
+        
+        togglePhenom('1');
+        toggleObsTime();
+    };
+
+    function autoRoundStart() {
+    const startInput = document.getElementById('startTime');
+    if (startInput.value) {
+        // Menggunakan fungsi roundUp10 yang sudah Anda buat
+        const roundedTime = roundUp10(startInput.value);
+        startInput.value = roundedTime;
+        
+        // Opsional: Otomatis mengupdate waktu akhir (misal +1 jam dari waktu mulai baru)
+        updateEndTime(roundedTime);
+    }
+}
+
+// Fungsi tambahan agar waktu akhir otomatis menyesuaikan jika mulai berubah
+function updateEndTime(startTimeStr) {
+    let [h, m] = startTimeStr.split(':').map(Number);
+    let hEnd = (h + 1) % 24;
+    document.getElementById('endTime').value = `${String(hEnd).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+    function togglePhenom(id) {
+        const val = document.getElementById('feno'+id).value;
+        const extra = document.getElementById('extra'+id);
+        extra.classList.toggle('hidden', !['TC', 'SFC WIND', 'SFC WSPD'].includes(val));
+        document.getElementById('tcBox'+id).classList.toggle('hidden', val !== 'TC');
+        document.getElementById('windBox'+id).classList.toggle('hidden', !['SFC WIND', 'SFC WSPD'].includes(val));
+        if(document.getElementById('dirCol'+id)) document.getElementById('dirCol'+id).classList.toggle('hidden', val !== 'SFC WIND');
+    }
+
+    function toggleObsTime() {
+        const isObs = document.getElementById('status').value === 'OBS';
+        document.getElementById('obsTimeContainer').classList.toggle('hidden', !isObs);
+    }
+
+    const pMap = {
+        'TC': 'Siklon Tropis', 'TS': 'Badai Guntur', 'MOD TSRA': 'Hujan Sedang Disertai Badai Guntur',
+        'MOD RA': 'Hujan Sedang', 'HVY TSRA': 'Hujan Lebat Disertai Badai Guntur', 'HVY RA': 'Hujan Lebat',
+        'SFC WIND': 'Angin Kencang', 'SFC WSPD': 'Angin Kencang', 'SQ': 'Squall', 'GR': 'Hujan Es', 
+        'FG': 'Kabut', 'VA': 'Abu Vulkanik', 'FU': 'Asap', 'Tsunami': 'Tsunami', 'TOX CHEM': 'Bahan Kimia'
+    };
+
+    function getSandiPhenom(id) {
+        const val = document.getElementById('feno'+id).value;
+        if(!val) return "";
+        if(val === 'TC') return `TC ${document.getElementById('tcName'+id).value.toUpperCase() || '...'}`;
+        if(val === 'SFC WIND') return `SFC WIND ${document.getElementById('dir'+id).value || '000'}/${document.getElementById('spd'+id).value || '0'}KT MAX ${document.getElementById('max'+id).value || '0'}`;
+        if(val === 'SFC WSPD') return `SFC WSPD ${document.getElementById('spd'+id).value || '0'}KT MAX ${document.getElementById('max'+id).value || '0'}`;
+        return val;
+    }
+
+    function getNarasiPhenom(id) {
+        const val = document.getElementById('feno'+id).value;
+        if(!val) return "";
+        if(val === 'SFC WIND' || val === 'SFC WSPD') {
+            const spd = document.getElementById('spd'+id).value || '0';
+            const max = document.getElementById('max'+id).value || '0';
+            return `Angin Kencang dengan kecepatan rata-rata ${spd} Knot dan kecepatan maksimum ${max}`;
+        }
+        if(val === 'TC') return `Siklon Tropis ${document.getElementById('tcName'+id).value.toUpperCase() || 'Tanpa Nama'}`;
+        return pMap[val] || val;
+    }
+
+    function generateAll() {
+        const urutanInput = document.getElementById('urutan').value;
+        const stn = document.getElementById('stnCode').value.toUpperCase();
+        const header = document.getElementById('wmoHeader').value.toUpperCase();
+
+        if(!urutanInput) return alert("Isi nomor urutan!");
+        
+        const now = new Date();
+        const currentDay = now.getUTCDate();
+        const ddStart = String(currentDay).padStart(2, '0');
+        
+        // AMBIL & BULATKAN SESUAI ATURAN
+        const startVal = roundUp10(document.getElementById('startTime').value);
+        const endVal = document.getElementById('endTime').value; // Akhir biasanya manual atau mengikuti start
+        const obsVal = roundDown10(document.getElementById('obsTime').value);
+
+        // Update UI agar user lihat hasil pembulatannya
+        document.getElementById('startTime').value = startVal;
+        document.getElementById('obsTime').value = obsVal;
+
+        let endDay = currentDay;
+        if (endVal.replace(':','') < startVal.replace(':','')) {
+            const tomorrow = new Date(now);
+            tomorrow.setUTCDate(currentDay + 1);
+            endDay = tomorrow.getUTCDate();
+        }
+        const ddEnd = String(endDay).padStart(2, '0');
+
+        const timestampNow = `${ddStart}${String(now.getUTCHours()).padStart(2, '0')}${String(now.getUTCMinutes()).padStart(2, '0')}`;
+
+        const ph1S = getSandiPhenom('1');
+        const ph2S = document.getElementById('feno2').value ? getSandiPhenom('2') : "";
+        const stat = document.getElementById('status').value;
+        const inten = document.getElementById('intensity').value;
+
+        let statusSandi = "FCST";
+        if(stat === 'OBS') {
+            statusSandi = `OBS AT ${obsVal.replace(':','')}Z`;
+        }
+
+        const prefixBaris1 = (header && stn) ? `${header} ${stn} ${timestampNow}` : "";
+        const stnPrefix = stn ? `${stn} ` : "";
+        const fenGabungan = ph2S ? `${ph1S} ${ph2S}` : ph1S;
+
+        document.getElementById('outSandi').innerText = `${prefixBaris1}\n${stnPrefix}AD WRNG ${urutanInput} VALID ${ddStart}${startVal.replace(':','')}/${ddEnd}${endVal.replace(':','')} ${fenGabungan} ${statusSandi} ${inten}=`;
+
+        const urutanBaru = parseInt(urutanInput) + 1;
+        document.getElementById('outCNL').innerText = `${prefixBaris1}\n${stnPrefix}AD WRNG ${urutanBaru} VALID ${timestampNow}/${ddEnd}${endVal.replace(':','')} CNL AD WRNG ${urutanInput} ${ddStart}${startVal.replace(':','')}/${ddEnd}${endVal.replace(':','')}=`;
+
+        const prefixNarasi = stat === 'OBS' ? 'Berdasarkan pengamatan' : 'Berdasarkan prakiraan';
+        const iMap = {"INTSF":"meningkat", "WKN":"melemah", "NC":"tetap"};
+        
+        const [hS, mS] = startVal.split(':').map(Number);
+        const [hE, mE] = endVal.split(':').map(Number);
+        let diff = (hE * 60 + mE) - (hS * 60 + mS);
+        if (diff < 0) diff += 1440;
+        const dur = (Math.floor(diff/60) > 0 ? Math.floor(diff/60) + ' jam ' : '') + (diff%60 > 0 ? diff%60 + ' menit' : '');
+
+        document.getElementById('outNarasi').innerText = `${prefixNarasi}, terjadi ${getNarasiPhenom('1')}${ph2S ? ' dan ' + getNarasiPhenom('2') : ''}. Kondisi cuaca ini intensitasnya akan ${iMap[inten]} hingga ${dur || 'beberapa waktu'} ke depan.`;
+    }
+
+    function copyTxt(id) {
+        const text = document.getElementById(id).innerText;
+        if(text === '...') return;
+        navigator.clipboard.writeText(text);
+        alert("Berhasil disalin!");
+    }
+</script>
+</body>
+</html>
